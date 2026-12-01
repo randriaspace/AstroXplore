@@ -3,6 +3,7 @@ package com.example.astroxplore.features.profile.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -26,9 +29,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.astroxplore.R
+import com.example.astroxplore.core.database.AccentColorTheme
 import com.example.astroxplore.core.database.ThemeMode
+import com.example.astroxplore.core.ui.animation.expressivePressScale
+import com.example.astroxplore.core.ui.animation.rememberExpressiveMorphRadius
 import com.example.astroxplore.core.ui.avatars.UserpicAvatarImage
 import com.example.astroxplore.features.profile.data.remote.dto.UserProfileDto
+import com.example.astroxplore.features.profile.ui.components.ThemeStudioSheet
+import com.example.astroxplore.features.profile.ui.components.TriTonePaletteOrb
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -40,9 +48,20 @@ fun ProfileScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val userAvatarId by viewModel.userAvatarId.collectAsState()
+    var showThemeStudioSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.loadData()
+    }
+
+    if (showThemeStudioSheet) {
+        ThemeStudioSheet(
+            selectedMode = uiState.themeMode,
+            selectedAccent = uiState.accentColorTheme,
+            onModeSelected = { viewModel.setThemeMode(it) },
+            onAccentSelected = { viewModel.setAccentColorTheme(it) },
+            onDismiss = { showThemeStudioSheet = false }
+        )
     }
 
     if (uiState.showLogoutDialog) {
@@ -139,27 +158,12 @@ fun ProfileScreen(
             }
         }
 
-        // 4. Appearance & Theme Group
-        GooglePlayMenuGroup {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(
-                    text = stringResource(R.string.theme),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                ThemeSelector(
-                    selectedMode = uiState.themeMode,
-                    onModeSelected = { viewModel.setThemeMode(it) }
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                DynamicColorToggle(
-                    enabled = uiState.isDynamicColorEnabled,
-                    onToggle = { viewModel.setDynamicColor(it) }
-                )
-            }
-        }
+        // 4. Appearance & Theme Studio Card
+        AppearanceThemeStudioCard(
+            themeMode = uiState.themeMode,
+            accentTheme = uiState.accentColorTheme,
+            onClick = { showThemeStudioSheet = true }
+        )
 
         // 5. Account & Data Group
         GooglePlayMenuGroup {
@@ -190,6 +194,9 @@ fun ProfileScreen(
         ) {
             Button(
                 onClick = { viewModel.setShowLogoutDialog(true) },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("logout_button"),
                 shape = MaterialTheme.shapes.extraLarge,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -219,17 +226,131 @@ fun ProfileScreen(
 }
 
 @Composable
+fun AppearanceThemeStudioCard(
+    themeMode: ThemeMode,
+    accentTheme: AccentColorTheme,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val cornerRadius by rememberExpressiveMorphRadius(
+        interactionSource = interactionSource,
+        restingRadius = 26.dp,
+        pressedRadius = 18.dp
+    )
+    val modeLabel = when (themeMode) {
+        ThemeMode.SYSTEM -> stringResource(R.string.system)
+        ThemeMode.LIGHT -> stringResource(R.string.light)
+        ThemeMode.DARK -> stringResource(R.string.dark)
+    }
+
+    Surface(
+        onClick = onClick,
+        interactionSource = interactionSource,
+        modifier = Modifier
+            .fillMaxWidth()
+            .expressivePressScale(interactionSource)
+            .testTag("open_theme_studio_card"),
+        shape = RoundedCornerShape(cornerRadius),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.size(44.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                TriTonePaletteOrb(
+                    primary = MaterialTheme.colorScheme.primary,
+                    secondary = MaterialTheme.colorScheme.primaryContainer,
+                    tertiary = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                    modifier = Modifier.size(20.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Palette,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.theme_studio),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "$modeLabel • ${accentTheme.displayName}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Customize",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun GooglePlayProfileCard(
     userProfile: UserProfileDto?,
     avatarId: String? = null,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val cornerRadius by rememberExpressiveMorphRadius(
+        interactionSource = interactionSource,
+        restingRadius = 28.dp,
+        pressedRadius = 18.dp
+    )
     Surface(
+        onClick = onClick,
+        interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            .expressivePressScale(interactionSource)
+            .testTag("edit_profile_card"),
+        shape = RoundedCornerShape(cornerRadius),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         Row(

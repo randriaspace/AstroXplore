@@ -1,13 +1,7 @@
 package com.example.astroxplore.features.groups.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -17,13 +11,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.astroxplore.core.ui.animation.expressivePressScale
+import com.example.astroxplore.core.ui.animation.rememberExpressiveMorphRadius
+import com.example.astroxplore.ui.theme.ExpressiveDockShape
 
 @Composable
 fun GroupQuickActionDock(
@@ -36,8 +31,8 @@ fun GroupQuickActionDock(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp),
+        shape = ExpressiveDockShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 6.dp,
         shadowElevation = 8.dp
     ) {
@@ -52,6 +47,7 @@ fun GroupQuickActionDock(
                 label = "Nominate",
                 icon = Icons.Default.Add,
                 isPrimary = true,
+                testTag = "dock_btn_nominate",
                 onClick = onNominateClick
             )
 
@@ -59,6 +55,7 @@ fun GroupQuickActionDock(
                 label = "Vote Agenda",
                 icon = Icons.Default.HowToVote,
                 isPrimary = false,
+                testTag = "dock_btn_vote_agenda",
                 onClick = onVoteAgendaClick
             )
 
@@ -66,6 +63,7 @@ fun GroupQuickActionDock(
                 label = "RSVP / Sync",
                 icon = Icons.Default.Event,
                 isPrimary = false,
+                testTag = "dock_btn_rsvp",
                 onClick = onCalendarRsvpClick
             )
         }
@@ -77,29 +75,28 @@ private fun DockActionButton(
     label: String,
     icon: ImageVector,
     isPrimary: Boolean,
+    testTag: String,
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.94f else 1.0f,
-        label = "dockBtnScale"
+    val cornerRadius by rememberExpressiveMorphRadius(
+        interactionSource = interactionSource,
+        restingRadius = 22.dp,
+        pressedRadius = 14.dp
     )
 
     Surface(
+        onClick = onClick,
+        interactionSource = interactionSource,
         modifier = Modifier
-            .scale(scale)
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(
-                interactionSource = interactionSource,
-                indication = ripple(),
-                onClick = onClick
-            ),
-        shape = RoundedCornerShape(20.dp),
+            .heightIn(min = 48.dp)
+            .expressivePressScale(interactionSource, scaleDown = 0.94f)
+            .testTag(testTag),
+        shape = RoundedCornerShape(cornerRadius),
         color = if (isPrimary) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(

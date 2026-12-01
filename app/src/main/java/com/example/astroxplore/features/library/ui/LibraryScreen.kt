@@ -1,10 +1,9 @@
 package com.example.astroxplore.features.library.ui
 
 import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -13,7 +12,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -29,13 +27,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.example.astroxplore.core.ui.animation.expressiveBounce
-import com.example.astroxplore.core.ui.components.AstroLinearProgressBar
+import com.example.astroxplore.core.ui.animation.astroMotion
+import com.example.astroxplore.core.ui.animation.expressivePressScale
+import com.example.astroxplore.core.ui.animation.rememberExpressiveMorphRadius
+import com.example.astroxplore.core.ui.animation.rememberExpressiveSelectionShape
 import com.example.astroxplore.core.ui.components.AstroM3DockedLinearProgress
 import com.example.astroxplore.core.ui.components.AstroPaperCardSkeleton
 import com.example.astroxplore.features.feed.model.PaperModel
+import com.example.astroxplore.ui.theme.ExpressiveCardPressedRadius
+import com.example.astroxplore.ui.theme.ExpressiveCardRestingRadius
 import com.example.astroxplore.ui.theme.ExpressiveCardShape
-import com.example.astroxplore.ui.theme.ExpressiveChipShape
 import kotlinx.coroutines.launch
 
 enum class LibraryFilter {
@@ -210,7 +211,7 @@ fun LibraryScreen(
                                 selected = selectedFilter == LibraryFilter.ALL,
                                 onClick = { selectedFilter = LibraryFilter.ALL },
                                 label = { Text("All Papers (${papers.size})") },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = rememberExpressiveSelectionShape(selected = selectedFilter == LibraryFilter.ALL, unselectedRadius = 12.dp, selectedRadius = 22.dp),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -226,7 +227,7 @@ fun LibraryScreen(
                                 leadingIcon = {
                                     Icon(Icons.Outlined.Verified, contentDescription = null, modifier = Modifier.size(16.dp))
                                 },
-                                shape = ExpressiveChipShape,
+                                shape = rememberExpressiveSelectionShape(selected = selectedFilter == LibraryFilter.REFEREED, unselectedRadius = 12.dp, selectedRadius = 22.dp),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -242,7 +243,7 @@ fun LibraryScreen(
                                 leadingIcon = {
                                     Icon(Icons.Outlined.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
                                 },
-                                shape = ExpressiveChipShape,
+                                shape = rememberExpressiveSelectionShape(selected = selectedFilter == LibraryFilter.OPEN_ACCESS, unselectedRadius = 12.dp, selectedRadius = 22.dp),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -258,7 +259,7 @@ fun LibraryScreen(
                                 leadingIcon = {
                                     Icon(Icons.Outlined.Storage, contentDescription = null, modifier = Modifier.size(16.dp))
                                 },
-                                shape = ExpressiveChipShape,
+                                shape = rememberExpressiveSelectionShape(selected = selectedFilter == LibraryFilter.WITH_DATA, unselectedRadius = 12.dp, selectedRadius = 22.dp),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer
@@ -528,6 +529,13 @@ fun ExpandedLibraryListItem(
     isCompact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val motionScheme = MaterialTheme.astroMotion
+    val interactionSource = remember { MutableInteractionSource() }
+    val cornerRadius by rememberExpressiveMorphRadius(
+        interactionSource = interactionSource,
+        restingRadius = ExpressiveCardRestingRadius,
+        pressedRadius = ExpressiveCardPressedRadius
+    )
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { dismissValue ->
             if (dismissValue == SwipeToDismissBoxValue.EndToStart || dismissValue == SwipeToDismissBoxValue.StartToEnd) {
@@ -577,10 +585,11 @@ fun ExpandedLibraryListItem(
     ) {
         Card(
             onClick = onPaperClick,
+            interactionSource = interactionSource,
             modifier = Modifier
                 .fillMaxWidth()
-                .expressiveBounce(onClick = onPaperClick),
-            shape = ExpressiveCardShape,
+                .expressivePressScale(interactionSource),
+            shape = RoundedCornerShape(cornerRadius),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
             ),
@@ -589,6 +598,7 @@ fun ExpandedLibraryListItem(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .animateContentSize(animationSpec = motionScheme.defaultSpatialSpec())
                     .padding(horizontal = 16.dp, vertical = if (isCompact) 12.dp else 16.dp)
             ) {
                 // Header row: Academic Monogram Avatar + Authors & Date + Citation badge

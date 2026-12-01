@@ -1,10 +1,12 @@
 package com.example.astroxplore.features.search.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -15,16 +17,16 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.astroxplore.core.ui.animation.expressiveBounce
+import com.example.astroxplore.core.ui.animation.expressivePressScale
+import com.example.astroxplore.core.ui.animation.rememberExpressiveMorphRadius
 import com.example.astroxplore.features.search.model.AiResearchBriefing
 
 /**
@@ -165,7 +167,10 @@ fun SpotifyStyleResearchHub(
                     }
                 }
 
+                val mixListState = rememberLazyListState()
                 LazyRow(
+                    state = mixListState,
+                    flingBehavior = rememberSnapFlingBehavior(lazyListState = mixListState),
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = PaddingValues(horizontal = 2.dp)
@@ -255,12 +260,22 @@ fun SpotifyProfileKeywordPill(
     )
     val primaryColor = palette[index % palette.size]
 
+    val interactionSource = remember { MutableInteractionSource() }
+    val cornerRadius by rememberExpressiveMorphRadius(
+        interactionSource = interactionSource,
+        restingRadius = 18.dp,
+        pressedRadius = 12.dp
+    )
+
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
+        interactionSource = interactionSource,
+        shape = RoundedCornerShape(cornerRadius),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.2.dp, primaryColor.copy(alpha = 0.45f)),
-        modifier = Modifier.expressiveBounce(onClick = onClick)
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .expressivePressScale(interactionSource, scaleDown = 0.95f)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -320,14 +335,21 @@ fun SpotifyResearchMixCard(
         }
     }
 
+    val interactionSource = remember { MutableInteractionSource() }
+    val cornerRadius by rememberExpressiveMorphRadius(
+        interactionSource = interactionSource,
+        restingRadius = 26.dp,
+        pressedRadius = 18.dp
+    )
+
     Surface(
         onClick = onClick,
+        interactionSource = interactionSource,
         modifier = modifier
-            .width(260.dp)
+            .width(264.dp)
             .height(290.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .expressiveBounce(onClick = onClick),
-        shape = RoundedCornerShape(26.dp),
+            .expressivePressScale(interactionSource),
+        shape = RoundedCornerShape(cornerRadius),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     ) {
@@ -458,12 +480,22 @@ fun SpotifyTopicPill(
     )
     val accent = accentColors[index % accentColors.size]
 
+    val interactionSource = remember { MutableInteractionSource() }
+    val cornerRadius by rememberExpressiveMorphRadius(
+        interactionSource = interactionSource,
+        restingRadius = 16.dp,
+        pressedRadius = 10.dp
+    )
+
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        interactionSource = interactionSource,
+        shape = RoundedCornerShape(cornerRadius),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
-        modifier = Modifier.expressiveBounce(onClick = onClick)
+        modifier = Modifier
+            .heightIn(min = 42.dp)
+            .expressivePressScale(interactionSource, scaleDown = 0.95f)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),

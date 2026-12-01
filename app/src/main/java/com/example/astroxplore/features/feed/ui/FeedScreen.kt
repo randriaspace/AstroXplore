@@ -22,6 +22,7 @@ package com.example.astroxplore.features.feed.ui
 
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,11 +30,14 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -44,18 +48,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.astroxplore.R
-import com.example.astroxplore.features.feed.model.PaperModel
-import com.example.astroxplore.core.ui.animation.expressiveBounce
-import com.example.astroxplore.core.ui.components.AstroM3DockedLinearProgress
+import com.example.astroxplore.core.ui.animation.astroMotion
+import com.example.astroxplore.core.ui.animation.expressivePressScale
+import com.example.astroxplore.core.ui.animation.rememberExpressiveMorphRadius
+import com.example.astroxplore.core.ui.animation.rememberExpressiveSelectionShape
 import com.example.astroxplore.core.ui.components.OfflineFallbackState
+import com.example.astroxplore.features.feed.model.PaperModel
 import com.example.astroxplore.features.feed.ui.components.FeedLoadingSkeletonList
 import com.example.astroxplore.features.feed.ui.components.PaperCard
 import com.example.astroxplore.features.feed.ui.components.PaperCardSkeleton
@@ -154,10 +160,13 @@ fun FeedScreen(
                                 .fillMaxWidth()
                                 .widthIn(max = 840.dp)
                         ) {
+                            val motionScheme = MaterialTheme.astroMotion
                             AnimatedVisibility(
                                 visible = isHeaderVisible.value,
-                                enter = expandVertically() + fadeIn(),
-                                exit = shrinkVertically() + fadeOut()
+                                enter = expandVertically(animationSpec = motionScheme.defaultSpatialSpec()) +
+                                    fadeIn(animationSpec = motionScheme.fastEffectsSpec()),
+                                exit = shrinkVertically(animationSpec = motionScheme.defaultSpatialSpec()) +
+                                    fadeOut(animationSpec = motionScheme.fastEffectsSpec())
                             ) {
                                 BrandingRow(
                                     profile = userProfile,
@@ -312,48 +321,91 @@ fun BrandingRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickFilterTabs(
     tabs: List<String>,
     selectedTab: String,
     onTabSelected: (String) -> Unit
 ) {
-    PrimaryScrollableTabRow(
-        selectedTabIndex = tabs.indexOf(selectedTab).coerceAtLeast(0),
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.primary,
-        edgePadding = 16.dp,
-        divider = {}
+    val motionScheme = MaterialTheme.astroMotion
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        tabs.forEach { tab ->
+        items(tabs, key = { it }) { tab ->
             val isSelected = tab == selectedTab
-            Tab(
+            val interactionSource = remember { MutableInteractionSource() }
+            val shape = rememberExpressiveSelectionShape(
                 selected = isSelected,
+                unselectedRadius = 14.dp,
+                selectedRadius = 24.dp
+            )
+            val containerColor by animateColorAsState(
+                targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainerLow,
+                animationSpec = motionScheme.defaultEffectsSpec(),
+                label = "feed_tab_bg_$tab"
+            )
+            val textColor by animateColorAsState(
+                targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                animationSpec = motionScheme.defaultEffectsSpec(),
+                label = "feed_tab_fg_$tab"
+            )
+
+            Surface(
                 onClick = { onTabSelected(tab) },
-                text = {
+                interactionSource = interactionSource,
+                shape = shape,
+                color = containerColor,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                ),
+                modifier = Modifier
+                    .heightIn(min = 38.dp)
+                    .expressivePressScale(interactionSource, scaleDown = 0.95f)
+                    .testTag("feed_tab_$tab")
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
                         text = tab,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = textColor
                     )
                 }
-            )
+            }
         }
     }
 }
 
 @Composable
 fun SearchBar(onSearchClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val cornerRadius by rememberExpressiveMorphRadius(
+        interactionSource = interactionSource,
+        restingRadius = 28.dp,
+        pressedRadius = 18.dp
+    )
     Surface(
         onClick = onSearchClick,
+        interactionSource = interactionSource,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = CircleShape,
+        shape = RoundedCornerShape(cornerRadius),
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
-            .expressiveBounce(onClick = onSearchClick),
+            .expressivePressScale(interactionSource)
+            .testTag("feed_search_bar"),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
     ) {
         Row(

@@ -9,6 +9,7 @@ import com.example.astroxplore.features.profile.data.ProfileRepository
 import com.example.astroxplore.core.network.NetworkConnectivityObserver
 import com.example.astroxplore.features.library.data.LibraryRepository
 import com.example.astroxplore.features.groups.data.GroupRepository
+import com.example.astroxplore.core.database.AccentColorTheme
 import com.example.astroxplore.core.database.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -55,6 +56,13 @@ class MainViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = false
+        )
+
+    val accentColorTheme: StateFlow<AccentColorTheme> = settingsRepository.accentColorTheme
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = AccentColorTheme.ASTRO_BLUE
         )
 
     val isAppTourComplete: StateFlow<Boolean?> = settingsRepository.appTourComplete

@@ -1,13 +1,14 @@
 package com.example.astroxplore.features.feed.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -19,17 +20,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import com.example.astroxplore.R
-import com.example.astroxplore.core.ui.animation.expressiveBounce
+import com.example.astroxplore.core.ui.animation.astroMotion
+import com.example.astroxplore.core.ui.animation.expressivePressScale
+import com.example.astroxplore.core.ui.animation.rememberExpressiveMorphRadius
 import com.example.astroxplore.features.feed.model.PaperModel
-import com.example.astroxplore.ui.theme.ExpressiveCardShape
+import com.example.astroxplore.ui.theme.ExpressiveCardPressedRadius
+import com.example.astroxplore.ui.theme.ExpressiveCardRestingRadius
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,22 +48,36 @@ fun PaperCard(
     onReadMoreClick: () -> Unit = {}
 ) {
     var showAuthorsSheet by remember(paper.bibcode) { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val cornerRadius by rememberExpressiveMorphRadius(
+        interactionSource = interactionSource,
+        restingRadius = ExpressiveCardRestingRadius,
+        pressedRadius = ExpressiveCardPressedRadius
+    )
+    val motionScheme = MaterialTheme.astroMotion
 
     val bookmarkScale by animateFloatAsState(
-        targetValue = if (isSaved) 1.18f else 1.0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        targetValue = if (isSaved) 1.22f else 1.0f,
+        animationSpec = motionScheme.fastSpatialSpec(),
         label = "bookmark_bounce"
+    )
+    val cardContainerColor by animateColorAsState(
+        targetValue = if (isSaved) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "paper_card_container"
     )
 
     Card(
+        onClick = onTitleClick,
+        interactionSource = interactionSource,
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp, horizontal = 16.dp)
-            .expressiveBounce(onClick = onTitleClick),
+            .expressivePressScale(interactionSource),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = cardContainerColor
         ),
-        shape = ExpressiveCardShape,
+        shape = RoundedCornerShape(cornerRadius),
         border = BorderStroke(
             width = 1.dp,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
@@ -259,7 +276,11 @@ fun PaperCard(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable { onSaveClick() }
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .minimumInteractiveComponentSize()
+                            .clickable { onSaveClick() }
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
                     ) {
                         Icon(
                             imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
@@ -278,7 +299,7 @@ fun PaperCard(
                         )
                     }
 
-                    IconButton(onClick = onShareClick, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = onShareClick, modifier = Modifier.size(40.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.Share,
                             contentDescription = "Share",
@@ -290,7 +311,7 @@ fun PaperCard(
 
                 FilledTonalIconButton(
                     onClick = onMoreClick,
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(40.dp),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer

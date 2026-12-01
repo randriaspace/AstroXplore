@@ -3,6 +3,7 @@ package com.example.astroxplore.features.profile.ui
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.astroxplore.core.database.AccentColorTheme
 import com.example.astroxplore.core.database.ThemeMode
 import com.example.astroxplore.core.database.UserPreferencesRepository
 import com.example.astroxplore.features.auth.data.AuthRepository
@@ -25,6 +26,7 @@ data class ProfileUiState(
     val activeClubsCount: Int = 0,
     val citationsTracked: Int = 0,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val accentColorTheme: AccentColorTheme = AccentColorTheme.ASTRO_BLUE,
     val isDynamicColorEnabled: Boolean = false,
     val dynamicColorEnabled: Boolean = isDynamicColorEnabled,
     val adsApiKey: String? = null,
@@ -61,11 +63,12 @@ class ProfileViewModel @Inject constructor(
         },
         combine(
             userPreferencesRepository.themeMode,
+            userPreferencesRepository.accentColorTheme,
             userPreferencesRepository.isDynamicColorEnabled,
             userPreferencesRepository.adsApiKey,
             _cacheSize
-        ) { themeMode, dynamicColor, adsKey, cacheSize ->
-            Tuple4(themeMode, dynamicColor, adsKey, cacheSize)
+        ) { themeMode, accentTheme, dynamicColor, adsKey, cacheSize ->
+            Tuple5(themeMode, accentTheme, dynamicColor, adsKey, cacheSize)
         },
         combine(
             _showLogoutDialog,
@@ -73,7 +76,7 @@ class ProfileViewModel @Inject constructor(
         ) { logout, apiKey ->
             Pair(logout, apiKey)
         }
-    ) { (loading, profile, savedCount, clubsCount, citations), (themeMode, dynamicColor, adsKey, cacheSize), (logout, apiKey) ->
+    ) { (loading, profile, savedCount, clubsCount, citations), (themeMode, accentTheme, dynamicColor, adsKey, cacheSize), (logout, apiKey) ->
         ProfileUiState(
             isLoading = loading,
             userProfile = profile,
@@ -81,6 +84,7 @@ class ProfileViewModel @Inject constructor(
             activeClubsCount = clubsCount,
             citationsTracked = citations,
             themeMode = themeMode,
+            accentColorTheme = accentTheme,
             isDynamicColorEnabled = dynamicColor,
             dynamicColorEnabled = dynamicColor,
             adsApiKey = adsKey,
@@ -190,6 +194,12 @@ class ProfileViewModel @Inject constructor(
     fun setDynamicColor(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setDynamicColor(enabled)
+        }
+    }
+
+    fun setAccentColorTheme(theme: AccentColorTheme) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAccentColorTheme(theme)
         }
     }
 

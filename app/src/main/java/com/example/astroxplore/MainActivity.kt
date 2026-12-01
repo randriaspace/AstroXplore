@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val themeMode by mainViewModel.themeMode.collectAsState()
-            val dynamicColorEnabled by mainViewModel.dynamicColorEnabled.collectAsState()
+            val accentColorTheme by mainViewModel.accentColorTheme.collectAsState()
 
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
 
             AstroXploreTheme(
                 darkTheme = darkTheme,
-                dynamicColor = dynamicColorEnabled,
+                accentTheme = accentColorTheme
             ) {
                 val isOnboarded by mainViewModel.isOnboarded.collectAsState()
                 val isAppTourComplete by mainViewModel.isAppTourComplete.collectAsState()

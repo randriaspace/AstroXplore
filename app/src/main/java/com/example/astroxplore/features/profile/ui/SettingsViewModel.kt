@@ -18,10 +18,12 @@ class SettingsViewModel @Inject constructor(
 
     val uiState: StateFlow<ProfileUiState> = combine(
         settingsRepository.themeMode,
+        settingsRepository.accentColorTheme,
         settingsRepository.dynamicColorEnabled
-    ) { themeMode, dynamicColor ->
+    ) { themeMode, accentTheme, dynamicColor ->
         ProfileUiState(
             themeMode = themeMode,
+            accentColorTheme = accentTheme,
             isDynamicColorEnabled = dynamicColor,
             dynamicColorEnabled = dynamicColor
         )

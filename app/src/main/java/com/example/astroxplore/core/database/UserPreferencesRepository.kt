@@ -34,6 +34,7 @@ class UserPreferencesRepository @Inject constructor(
 
     val themeMode: Flow<ThemeMode> = settingsRepository.themeMode
     val isDynamicColorEnabled: Flow<Boolean> = settingsRepository.dynamicColorEnabled
+    val accentColorTheme: Flow<AccentColorTheme> = settingsRepository.accentColorTheme
 
     val userAvatarId: Flow<String> = context.userPrefsDataStore.data
         .catch { exception ->
@@ -61,6 +62,10 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setDynamicColor(enabled: Boolean) {
         settingsRepository.setDynamicColor(enabled)
+    }
+
+    suspend fun setAccentColorTheme(theme: AccentColorTheme) {
+        settingsRepository.setAccentColorTheme(theme)
     }
 
     suspend fun setAdsApiKey(key: String?) {

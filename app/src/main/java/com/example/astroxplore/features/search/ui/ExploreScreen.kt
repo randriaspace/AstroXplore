@@ -1,10 +1,11 @@
 package com.example.astroxplore.features.search.ui
 
 import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -15,17 +16,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -33,15 +32,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.example.astroxplore.R
-import com.example.astroxplore.features.feed.model.PaperModel
-import com.example.astroxplore.features.feed.ui.components.PaperCard
-import com.example.astroxplore.features.feed.ui.components.PaperDetailsBottomSheet
-import com.example.astroxplore.features.feed.ui.components.PaperCardSkeleton
+import com.example.astroxplore.core.ui.animation.astroMotion
+import com.example.astroxplore.core.ui.animation.rememberExpressiveSelectionShape
 import com.example.astroxplore.core.ui.components.AstroM3DockedLinearProgress
 import com.example.astroxplore.core.ui.components.OfflineFallbackState
-import com.example.astroxplore.features.search.ui.components.SpotifyStyleResearchHub
+import com.example.astroxplore.features.feed.model.PaperModel
+import com.example.astroxplore.features.feed.ui.components.PaperCard
+import com.example.astroxplore.features.feed.ui.components.PaperCardSkeleton
+import com.example.astroxplore.features.feed.ui.components.PaperDetailsBottomSheet
 import com.example.astroxplore.features.search.model.AiResearchBriefing
+import com.example.astroxplore.features.search.ui.components.SpotifyStyleResearchHub
 
 private val QUICK_DISCOVERY_TOPICS = listOf(
     "JWST" to "James Webb Space Telescope",
@@ -144,21 +144,45 @@ fun ExploreScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Google M3 Capsule Search Bar
+            // Google M3 Expressive Focus-Reactive Capsule Search Bar
+            val searchInteractionSource = remember { MutableInteractionSource() }
+            val isSearchFocused by searchInteractionSource.collectIsFocusedAsState()
+            val motionScheme = MaterialTheme.astroMotion
+            val searchBorderColor by animateColorAsState(
+                targetValue = if (isSearchFocused) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                animationSpec = motionScheme.fastEffectsSpec(),
+                label = "explore_search_border"
+            )
+            val searchBorderWidth by animateDpAsState(
+                targetValue = if (isSearchFocused) 1.8.dp else 1.dp,
+                animationSpec = motionScheme.fastSpatialSpec(),
+                label = "explore_search_width"
+            )
+            val searchRadius by animateDpAsState(
+                targetValue = if (isSearchFocused) 20.dp else 28.dp,
+                animationSpec = motionScheme.fastSpatialSpec(),
+                label = "explore_search_radius"
+            )
+            val searchContainerColor by animateColorAsState(
+                targetValue = if (isSearchFocused) MaterialTheme.colorScheme.surfaceContainerHighest
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                animationSpec = motionScheme.defaultEffectsSpec(),
+                label = "explore_search_bg"
+            )
+
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = CircleShape,
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                )
+                color = searchContainerColor,
+                shape = RoundedCornerShape(searchRadius),
+                border = BorderStroke(searchBorderWidth, searchBorderColor)
             ) {
                 TextField(
                     value = query,
                     onValueChange = { viewModel.onQueryChange(it) },
+                    interactionSource = searchInteractionSource,
                     placeholder = {
                         Text(
                             text = "Search 10M+ astrophysics papers...",
@@ -195,7 +219,9 @@ fun ExploreScreen(
                         unfocusedIndicatorColor = Color.Transparent,
                         cursorColor = MaterialTheme.colorScheme.primary
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("explore_search_input")
                 )
             }
 
@@ -219,7 +245,7 @@ fun ExploreScreen(
                             val icon = if (sortBy == SortBy.DATE_DESC) Icons.Outlined.Schedule else Icons.Outlined.FormatQuote
                             Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = rememberExpressiveSelectionShape(selected = isSelected, unselectedRadius = 12.dp, selectedRadius = 22.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -243,7 +269,7 @@ fun ExploreScreen(
                                 Icon(Icons.Outlined.Verified, contentDescription = null, modifier = Modifier.size(16.dp))
                             }
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = rememberExpressiveSelectionShape(selected = filter.refereedOnly, unselectedRadius = 12.dp, selectedRadius = 22.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -265,7 +291,7 @@ fun ExploreScreen(
                                 Icon(Icons.Outlined.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
                             }
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = rememberExpressiveSelectionShape(selected = filter.isOpenAccess, unselectedRadius = 12.dp, selectedRadius = 22.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -289,7 +315,7 @@ fun ExploreScreen(
                         leadingIcon = {
                             Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, modifier = Modifier.size(14.dp))
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = rememberExpressiveSelectionShape(selected = isSelected, unselectedRadius = 12.dp, selectedRadius = 22.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -314,7 +340,7 @@ fun ExploreScreen(
                         leadingIcon = {
                             Icon(Icons.Outlined.DataObject, contentDescription = null, modifier = Modifier.size(15.dp))
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = rememberExpressiveSelectionShape(selected = hasDataOrSoftware, unselectedRadius = 12.dp, selectedRadius = 22.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -335,7 +361,7 @@ fun ExploreScreen(
                             }
                         },
                         label = { Text(chipLabel) },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = rememberExpressiveSelectionShape(selected = isSelected, unselectedRadius = 12.dp, selectedRadius = 22.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             labelColor = MaterialTheme.colorScheme.onSurface,
@@ -354,12 +380,14 @@ fun ExploreScreen(
 
             AstroM3DockedLinearProgress(visible = uiState is ExploreUiState.Loading)
 
-            // Results Content with Animated State Transitions
+            // Results Content with Expressive MotionScheme Transitions
             Box(modifier = Modifier.fillMaxSize()) {
                 AnimatedContent(
                     targetState = uiState,
                     transitionSpec = {
-                        fadeIn(tween(250)) togetherWith fadeOut(tween(200))
+                        (fadeIn(animationSpec = motionScheme.fastEffectsSpec()) +
+                            scaleIn(initialScale = 0.97f, animationSpec = motionScheme.defaultSpatialSpec()))
+                            .togetherWith(fadeOut(animationSpec = motionScheme.fastEffectsSpec()))
                     },
                     label = "search_results"
                 ) { state ->

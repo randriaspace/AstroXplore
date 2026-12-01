@@ -14,6 +14,13 @@
     <string name="dark">Dark</string>
     <string name="dynamic_color">Material You Dynamic Color</string>
     <string name="dynamic_color_desc">Use system wallpaper colors</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme_studio">Theme Studio</string>
+    <string name="theme_studio_desc">Brightness mode, System Dynamic &amp; 6 Material accents</string>
+    <string name="brightness_mode">Brightness</string>
+    <string name="accent_palette">Accent Palette</string>
+    <string name="live_preview">Live Preview</string>
+    <string name="system_dynamic_fallback_note">System wallpaper extraction requires Android 12+. Showing Astro Blue on this OS version.</string>
     <string name="account_data">ACCOUNT &amp; DATA</string>
     <string name="nasa_ads_config">NASA ADS API Configuration</string>
     <string name="nasa_ads_active">NASA ADS Key Active</string>

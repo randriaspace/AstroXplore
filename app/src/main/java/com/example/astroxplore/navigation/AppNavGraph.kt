@@ -2,11 +2,11 @@ package com.example.astroxplore.navigation
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -14,17 +14,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -52,12 +48,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -87,19 +82,11 @@ import com.example.astroxplore.features.onboarding.ui.OnboardingScreen
 import com.example.astroxplore.features.profile.ui.EditProfileScreen
 import com.example.astroxplore.features.profile.ui.InterestsScreen
 import com.example.astroxplore.features.profile.ui.ProfileScreen
+import com.example.astroxplore.core.ui.animation.astroMotion
 import com.example.astroxplore.features.search.ui.ExploreScreen
 import io.github.jan.supabase.auth.status.SessionStatus
 
-private const val screenTransitionDuration = 350
-private const val tabTransitionDuration = 180
-private val screenSlideSpec = tween<IntOffset>(
-    durationMillis = screenTransitionDuration,
-    easing = FastOutSlowInEasing
-)
-private val screenFadeSpec = tween<Float>(
-    durationMillis = screenTransitionDuration,
-    easing = FastOutSlowInEasing
-)
+// Navigation transitions use MaterialTheme.motionScheme spatial and effects spring specs.
 
 private fun isTopLevelTab(destination: NavDestination): Boolean =
     destination.hasRoute<Screen.Feed>() ||
@@ -129,6 +116,7 @@ fun RootNavHost(
     onScrollToTop: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val motionScheme = MaterialTheme.astroMotion
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val showBottomNav = currentDestination?.let(::isTopLevelTab) == true
@@ -184,42 +172,44 @@ fun RootNavHost(
                 .consumeWindowInsets(innerPadding),
             enterTransition = {
                 if (isTabSwitch()) {
-                    fadeIn(tween(tabTransitionDuration, easing = FastOutSlowInEasing))
+                    fadeIn(animationSpec = motionScheme.fastEffectsSpec()) +
+                        scaleIn(initialScale = 0.96f, animationSpec = motionScheme.defaultSpatialSpec())
                 } else {
                     slideInHorizontally(
-                        initialOffsetX = { it },
-                        animationSpec = screenSlideSpec
-                    ) + fadeIn(animationSpec = screenFadeSpec)
+                        initialOffsetX = { (it * 0.35f).toInt() },
+                        animationSpec = motionScheme.defaultSpatialSpec()
+                    ) + fadeIn(animationSpec = motionScheme.defaultEffectsSpec())
                 }
             },
             exitTransition = {
                 if (isTabSwitch()) {
-                    fadeOut(tween(tabTransitionDuration, easing = FastOutSlowInEasing))
+                    fadeOut(animationSpec = motionScheme.fastEffectsSpec())
                 } else {
                     slideOutHorizontally(
-                        targetOffsetX = { -it },
-                        animationSpec = screenSlideSpec
-                    ) + fadeOut(animationSpec = screenFadeSpec)
+                        targetOffsetX = { -(it * 0.25f).toInt() },
+                        animationSpec = motionScheme.defaultSpatialSpec()
+                    ) + fadeOut(animationSpec = motionScheme.fastEffectsSpec())
                 }
             },
             popEnterTransition = {
                 if (isTabSwitch()) {
-                    fadeIn(tween(tabTransitionDuration, easing = FastOutSlowInEasing))
+                    fadeIn(animationSpec = motionScheme.fastEffectsSpec()) +
+                        scaleIn(initialScale = 0.96f, animationSpec = motionScheme.defaultSpatialSpec())
                 } else {
                     slideInHorizontally(
-                        initialOffsetX = { -it },
-                        animationSpec = screenSlideSpec
-                    ) + fadeIn(animationSpec = screenFadeSpec)
+                        initialOffsetX = { -(it * 0.25f).toInt() },
+                        animationSpec = motionScheme.defaultSpatialSpec()
+                    ) + fadeIn(animationSpec = motionScheme.defaultEffectsSpec())
                 }
             },
             popExitTransition = {
                 if (isTabSwitch()) {
-                    fadeOut(tween(tabTransitionDuration, easing = FastOutSlowInEasing))
+                    fadeOut(animationSpec = motionScheme.fastEffectsSpec())
                 } else {
                     slideOutHorizontally(
-                        targetOffsetX = { it },
-                        animationSpec = screenSlideSpec
-                    ) + fadeOut(animationSpec = screenFadeSpec)
+                        targetOffsetX = { (it * 0.35f).toInt() },
+                        animationSpec = motionScheme.defaultSpatialSpec()
+                    ) + fadeOut(animationSpec = motionScheme.fastEffectsSpec())
                 }
             }
         ) {
@@ -421,10 +411,11 @@ fun BottomNavigationBar(
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val motionScheme = MaterialTheme.astroMotion
 
     val items = listOf(
         NavBarItem("feed", "Feed", Icons.Filled.Newspaper, Icons.Outlined.Newspaper),
-        NavBarItem("groups", "Groups", Icons.Filled.Groups, Icons.Outlined.Groups),
+        NavBarItem("groups", "Clubs", Icons.Filled.Groups, Icons.Outlined.Groups),
         NavBarItem("explore", "Explore", Icons.Filled.Explore, Icons.Outlined.Explore),
         NavBarItem("library", "Library", Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder),
         NavBarItem("profile", "Profile", Icons.Filled.Person, Icons.Outlined.Person)
@@ -442,25 +433,35 @@ fun BottomNavigationBar(
     NavigationBar(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 3.dp,
+        tonalElevation = 4.dp,
         windowInsets = WindowInsets.navigationBars
     ) {
         items.forEach { item ->
             val isSelected = currentTab == item.route
+            val iconScale by animateFloatAsState(
+                targetValue = if (isSelected) 1.1f else 1f,
+                animationSpec = motionScheme.fastSpatialSpec(),
+                label = "nav_icon_scale_${item.route}"
+            )
             NavigationBarItem(
+                modifier = Modifier.testTag("nav_tab_${item.route}"),
                 icon = {
                     AnimatedContent(
                         targetState = isSelected,
                         transitionSpec = {
-                            (fadeIn(animationSpec = tween(220, delayMillis = 60)) +
-                                    scaleIn(initialScale = 0.9f, animationSpec = tween(220, delayMillis = 60)))
-                                .togetherWith(fadeOut(animationSpec = tween(80)))
+                            (fadeIn(animationSpec = motionScheme.fastEffectsSpec()) +
+                                scaleIn(initialScale = 0.82f, animationSpec = motionScheme.fastSpatialSpec()))
+                                .togetherWith(
+                                    fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
+                                        scaleOut(targetScale = 0.88f, animationSpec = motionScheme.fastEffectsSpec())
+                                )
                         },
-                        label = "icon_transition"
+                        label = "icon_transition_${item.route}"
                     ) { selected ->
                         Icon(
                             imageVector = if (selected) item.filledIcon else item.outlinedIcon,
-                            contentDescription = item.label
+                            contentDescription = item.label,
+                            modifier = Modifier.scale(iconScale)
                         )
                     }
                 },
@@ -496,7 +497,7 @@ fun BottomNavigationBar(
                     }
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     selectedTextColor = MaterialTheme.colorScheme.primary,
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -526,6 +527,7 @@ fun AppNavigationRail(
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val motionScheme = MaterialTheme.astroMotion
 
     val items = listOf(
         NavBarItem("feed", "Feed", Icons.Filled.Newspaper, Icons.Outlined.Newspaper),
@@ -568,7 +570,13 @@ fun AppNavigationRail(
     ) {
         items.forEach { item ->
             val isSelected = currentTab == item.route
+            val iconScale by animateFloatAsState(
+                targetValue = if (isSelected) 1.1f else 1f,
+                animationSpec = motionScheme.fastSpatialSpec(),
+                label = "rail_icon_scale_${item.route}"
+            )
             NavigationRailItem(
+                modifier = Modifier.testTag("rail_tab_${item.route}"),
                 selected = isSelected,
                 onClick = {
                     if (isSelected) {
@@ -594,10 +602,21 @@ fun AppNavigationRail(
                     }
                 },
                 icon = {
-                    Icon(
-                        imageVector = if (isSelected) item.filledIcon else item.outlinedIcon,
-                        contentDescription = item.label
-                    )
+                    AnimatedContent(
+                        targetState = isSelected,
+                        transitionSpec = {
+                            (fadeIn(animationSpec = motionScheme.fastEffectsSpec()) +
+                                scaleIn(initialScale = 0.82f, animationSpec = motionScheme.fastSpatialSpec()))
+                                .togetherWith(fadeOut(animationSpec = motionScheme.fastEffectsSpec()))
+                        },
+                        label = "rail_icon_${item.route}"
+                    ) { selected ->
+                        Icon(
+                            imageVector = if (selected) item.filledIcon else item.outlinedIcon,
+                            contentDescription = item.label,
+                            modifier = Modifier.scale(iconScale)
+                        )
+                    }
                 },
                 label = {
                     Text(
@@ -607,7 +626,7 @@ fun AppNavigationRail(
                     )
                 },
                 colors = NavigationRailItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     selectedTextColor = MaterialTheme.colorScheme.primary,
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,

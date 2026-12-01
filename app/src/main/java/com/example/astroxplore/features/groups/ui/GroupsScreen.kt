@@ -1,10 +1,10 @@
 package com.example.astroxplore.features.groups.ui
 
 import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +37,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.example.astroxplore.core.ui.animation.astroMotion
+import com.example.astroxplore.core.ui.animation.expressivePressScale
+import com.example.astroxplore.core.ui.animation.rememberExpressiveMorphRadius
 import com.example.astroxplore.core.ui.components.AstroLoadingSize
 import com.example.astroxplore.core.ui.components.AstroM3LoadingIndicator
 import com.example.astroxplore.features.groups.model.GroupModel
@@ -329,11 +333,18 @@ fun ClubQuickActionHero(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Action 1: Start Club
+                val createSource = remember { MutableInteractionSource() }
+                val createRadius by rememberExpressiveMorphRadius(createSource, 16.dp, 10.dp)
                 Surface(
                     onClick = onCreateClick,
-                    shape = RoundedCornerShape(14.dp),
+                    interactionSource = createSource,
+                    shape = RoundedCornerShape(createRadius),
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp)
+                        .expressivePressScale(createSource, scaleDown = 0.94f)
+                        .testTag("clubs_hero_create")
                 ) {
                     Column(
                         modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
@@ -358,12 +369,19 @@ fun ClubQuickActionHero(
                 }
 
                 // Action 2: Enter Code
+                val joinSource = remember { MutableInteractionSource() }
+                val joinRadius by rememberExpressiveMorphRadius(joinSource, 16.dp, 10.dp)
                 Surface(
                     onClick = onJoinClick,
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                    interactionSource = joinSource,
+                    shape = RoundedCornerShape(joinRadius),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp)
+                        .expressivePressScale(joinSource, scaleDown = 0.94f)
+                        .testTag("clubs_hero_join")
                 ) {
                     Column(
                         modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
@@ -388,12 +406,19 @@ fun ClubQuickActionHero(
                 }
 
                 // Action 3: Scan QR
+                val scanSource = remember { MutableInteractionSource() }
+                val scanRadius by rememberExpressiveMorphRadius(scanSource, 16.dp, 10.dp)
                 Surface(
                     onClick = onScanQrClick,
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                    interactionSource = scanSource,
+                    shape = RoundedCornerShape(scanRadius),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp)
+                        .expressivePressScale(scanSource, scaleDown = 0.94f)
+                        .testTag("clubs_hero_scan")
                 ) {
                     Column(
                         modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
@@ -433,14 +458,24 @@ fun ClubCard(
         com.example.astroxplore.features.groups.model.AstroClubIconRepository.parseClubAvatar(group.focusArea)
     }
 
+    val interactionSource = remember { MutableInteractionSource() }
+    val cornerRadius by rememberExpressiveMorphRadius(
+        interactionSource = interactionSource,
+        restingRadius = 24.dp,
+        pressedRadius = 16.dp
+    )
+
     Card(
         onClick = onClick,
+        interactionSource = interactionSource,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(cornerRadius),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .expressivePressScale(interactionSource)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // Header Row: Themed Avatar + Club Name + Focus + Code
@@ -924,16 +959,21 @@ fun CreateClubSheet(
             )
 
             // Animated Step Content
+            val motionScheme = MaterialTheme.astroMotion
             AnimatedContent(
                 targetState = currentStep,
                 transitionSpec = {
                     if (targetState > initialState) {
-                        (slideInHorizontally(animationSpec = tween(220)) { width -> width } + fadeIn()).togetherWith(
-                            slideOutHorizontally(animationSpec = tween(220)) { width -> -width } + fadeOut()
+                        (slideInHorizontally(animationSpec = motionScheme.defaultSpatialSpec()) { width -> width } +
+                            fadeIn(animationSpec = motionScheme.fastEffectsSpec())).togetherWith(
+                            slideOutHorizontally(animationSpec = motionScheme.defaultSpatialSpec()) { width -> -width } +
+                                fadeOut(animationSpec = motionScheme.fastEffectsSpec())
                         )
                     } else {
-                        (slideInHorizontally(animationSpec = tween(220)) { width -> -width } + fadeIn()).togetherWith(
-                            slideOutHorizontally(animationSpec = tween(220)) { width -> width } + fadeOut()
+                        (slideInHorizontally(animationSpec = motionScheme.defaultSpatialSpec()) { width -> -width } +
+                            fadeIn(animationSpec = motionScheme.fastEffectsSpec())).togetherWith(
+                            slideOutHorizontally(animationSpec = motionScheme.defaultSpatialSpec()) { width -> width } +
+                                fadeOut(animationSpec = motionScheme.fastEffectsSpec())
                         )
                     }
                 },
