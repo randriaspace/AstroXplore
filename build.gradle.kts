@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.google.devtools.ksp) apply false
     alias(libs.plugins.google.dagger.hilt) apply false
     alias(libs.plugins.secrets.gradle.plugin) apply false
+    id("com.google.gms.google-services") version "4.6.0" apply false
 }
 
 

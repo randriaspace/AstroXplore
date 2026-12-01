@@ -1,4 +1,4 @@
-package com.example.astroxplore.core.util
+﻿package com.snovibox.astroxplore.core.util
 
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle

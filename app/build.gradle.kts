@@ -5,14 +5,15 @@ plugins {
     alias(libs.plugins.google.devtools.ksp)
     alias(libs.plugins.google.dagger.hilt)
     alias(libs.plugins.secrets.gradle.plugin)
+    id("com.google.gms.google-services")
 }
 
 android {
-    namespace = "com.example.astroxplore"
+    namespace = "com.snovibox.astroxplore"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.astroxplore"
+        applicationId = "com.snovibox.astroxplore"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -57,6 +58,10 @@ secrets {
 }
 
 dependencies {
+    // Firebase
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
