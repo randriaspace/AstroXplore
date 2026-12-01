@@ -10,15 +10,15 @@ import com.example.astroxplore.R
 
 /**
  * Bundled Google Font families for AstroXplore:
- * - Space Grotesk: Sculptural, geometric display & editorial headline voice
+ * - Outfit: Modern, balanced geometric display & headline voice tailored for mobile screens
  * - Plus Jakarta Sans: Crisp, modern geometric sans for scientific body & UI labels
  */
 val AstroDisplayFontFamily = FontFamily(
-    Font(R.font.space_grotesk, FontWeight.Normal),
-    Font(R.font.space_grotesk, FontWeight.Medium),
-    Font(R.font.space_grotesk, FontWeight.SemiBold),
-    Font(R.font.space_grotesk, FontWeight.Bold),
-    Font(R.font.space_grotesk, FontWeight.ExtraBold)
+    Font(R.font.outfit, FontWeight.Normal),
+    Font(R.font.outfit, FontWeight.Medium),
+    Font(R.font.outfit, FontWeight.SemiBold),
+    Font(R.font.outfit, FontWeight.Bold),
+    Font(R.font.outfit, FontWeight.ExtraBold)
 )
 
 val AstroBodyFontFamily = FontFamily(
@@ -30,7 +30,7 @@ val AstroBodyFontFamily = FontFamily(
 
 /**
  * Material 3 Expressive Typography Scale.
- * Pairs Space Grotesk display/headline/title styles with Plus Jakarta Sans body/label copy.
+ * Pairs Outfit display/headline/title styles with Plus Jakarta Sans body/label copy.
  * Reference: https://m3.material.io/styles/typography/overview
  */
 val Typography = Typography(
