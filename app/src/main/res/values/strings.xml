@@ -72,4 +72,5 @@
     <string name="error_session_expired">Session expired. Please log in again.</string>
     <string name="error_database">Failed to sync your data. Please try again.</string>
     <string name="error_rate_limit" translatable="false">Email rate limit exceeded. Please wait a few minutes or disable email confirmation in Supabase.</string>
+    <string name="select_language">Select Language</string>
 </resources>

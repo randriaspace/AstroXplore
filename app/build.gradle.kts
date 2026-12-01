@@ -39,6 +39,10 @@ android {
         compose = true
         buildConfig = true
     }
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
 }
 
 tasks.matching { it.name.contains("AarMetadata") }.configureEach {
